@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letterfilter – klinkers & medeklinkers</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1f2430; --mute:#667085; --line:#d9dce5; --acc:#3b5bdb; --acc2:#e8edff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 18px; color: var(--mute); }
+  a.back { display:inline-block; margin-bottom:10px; color:var(--acc); text-decoration:none; font-size:.92rem; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  label.t { display:block; font-weight:600; margin-bottom:6px; }
+  textarea { width:100%; min-height: 200px; resize: vertical; padding: 10px; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; border:1px solid var(--line); border-radius: 8px; background:#fff; color:var(--ink); }
+  textarea[readonly] { background:#fafbff; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 14px 24px; }
+  .opt { display:flex; flex-direction:column; gap:6px; }
+  .opt > span.h { font-weight:600; font-size:.92rem; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg input { position:absolute; opacity:0; pointer-events:none; }
+  .seg label { flex:1; text-align:center; padding:7px 8px; cursor:pointer; font-size:.92rem; background:#fff; border-right:1px solid var(--line); }
+  .seg label:last-of-type { border-right:0; }
+  .seg input:checked + label { background: var(--acc); color:#fff; }
+  .seg input:focus-visible + label { outline:2px solid var(--acc); outline-offset:-2px; }
+  input[type=range] { width:100%; accent-color: var(--acc); }
+  .chk { display:flex; align-items:center; gap:8px; font-size:.95rem; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border:1px solid var(--acc); background: var(--acc); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--acc); }
+  button:hover { filter: brightness(.95); }
+  .stats { color: var(--mute); font-size:.88rem; }
+  .pct { font-weight:700; color:var(--acc); }
+  .note { font-size:.85rem; color:var(--mute); margin:6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← Music Tools</a>
+  <h1>Letterfilter</h1>
+  <p class="sub">Plak een tekst, kies wat je wil behouden, en kopieer het resultaat. Alles gebeurt in je browser, zonder internet.</p>
+
+  <div class="card">
+    <label class="t" for="inp">Tekst</label>
+    <textarea id="inp" placeholder="Plak of typ hier je tekst…" spellcheck="false"></textarea>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div class="opt">
+        <span class="h">Behoud altijd</span>
+        <div class="seg" role="radiogroup" aria-label="Behoud altijd">
+          <input type="radio" name="keep" id="k-v" value="vowels" checked><label for="k-v">Klinkers</label>
+          <input type="radio" name="keep" id="k-c" value="cons"><label for="k-c">Medeklinkers</label>
+        </div>
+      </div>
+
+      <div class="opt">
+        <span class="h">Van de andere letters behoud je: <span class="pct" id="pctv">0%</span></span>
+        <input type="range" id="pct" min="0" max="100" step="5" value="0" aria-label="Percentage andere letters">
+        <span class="note" id="pctnote"></span>
+      </div>
+
+      <div class="opt">
+        <span class="h">Weggelaten letters vervangen door</span>
+        <div class="seg" role="radiogroup" aria-label="Vervanging">
+          <input type="radio" name="rep" id="r-n" value="" checked><label for="r-n">niets</label>
+          <input type="radio" name="rep" id="r-u" value="_"><label for="r-u">_ (streepje)</label>
+          <input type="radio" name="rep" id="r-d" value="•"><label for="r-d">• (bolletje)</label>
+        </div>
+      </div>
+
+      <div class="opt">
+        <span class="h">Opties</span>
+        <label class="chk"><input type="checkbox" id="labels" checked> Labels tussen [haken] ongewijzigd laten</label>
+        <label class="chk"><input type="checkbox" id="hyph" checked> Koppelteken als spatie behandelen</label>
+        <label class="chk"><input type="checkbox" id="ykl"> Behandel “y” als klinker</label>
+        <label class="chk"><input type="checkbox" id="rep"> Herhaalde opeenvolgende regels samenvatten (×n)</label>
+        <label class="chk"><input type="checkbox" id="keepcase" checked> Hoofdletters behouden</label>
+      </div>
+    </div>
+    <p class="note">Bij “niet 0% en niet 100%” wordt het behouden deel gelijkmatig over de tekst verspreid (elke keer dezelfde uitkomst voor dezelfde tekst). Letters uit andere schriften (bv. Chinees) tellen als “andere letters”.</p>
+  </div>
+
+  <div class="card">
+    <label class="t" for="out">Resultaat</label>
+    <textarea id="out" readonly></textarea>
+    <div class="row">
+      <button id="copy">Kopieer resultaat</button>
+      <button id="clear" class="ghost">Wis alles</button>
+      <span class="stats" id="stats"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+function transform(text, o) {
+  var VOW = o.yVowel ? "aeiouy" : "aeiou";
+  function isLetter(c) { return /\p{L}/u.test(c); }
+  function baseLower(c) { return c.normalize("NFD").charAt(0).toLowerCase(); }
+  function isVowel(c) { return VOW.indexOf(baseLower(c)) !== -1 && /[a-z]/i.test(c.normalize("NFD").charAt(0)); }
+
+  var frac = Math.max(0, Math.min(1, o.pct / 100));
+  var acc = 0.5;           // gelijkmatige verdeling
+  var stats = { letters: 0, kept: 0 };
+
+  function keepLetter(c) {
+    var v = isVowel(c);
+    var always = (o.keep === "vowels") ? v : !v;
+    stats.letters++;
+    var keep;
+    if (always) keep = true;
+    else {
+      acc += frac;
+      if (acc >= 1) { acc -= 1; keep = true; } else keep = false;
+    }
+    if (keep) stats.kept++;
+    return keep;
+  }
+
+  function proc(seg) {
+    var out = "";
+    for (var ch of seg) {
+      if (isLetter(ch)) {
+        if (keepLetter(ch)) out += (o.keepCase ? ch : ch.toLowerCase());
+        else out += o.rep;
+      } else if (ch === "-" && o.hyphenSpace) {
+        out += " ";
+      } else if (/[\s]/.test(ch)) {
+        out += ch;
+      } else {
+        // leestekens, cijfers e.d. verdwijnen
+      }
+    }
+    return out;
+  }
+
+  var parts = o.labels ? text.split(/(\[[^\]\n]*\])/) : [text];
+  var res = parts.map(function (p, i) {
+    if (o.labels && /^\[[^\]\n]*\]$/.test(p)) return p;
+    return proc(p);
+  }).join("");
+
+  var lines = res.split("\n").map(function (l) {
+    if (o.rep === "") l = l.replace(/[ \t]+/g, " ");
+    return l.replace(/[ \t]+$/, "").replace(/^[ \t]+/, "");
+  });
+
+  if (o.collapse) {
+    var outL = [], i = 0;
+    while (i < lines.length) {
+      var j = i;
+      while (j + 1 < lines.length && lines[j + 1] === lines[i] && lines[i] !== "") j++;
+      var n = j - i + 1;
+      outL.push(n > 1 ? lines[i] + "  ×" + n : lines[i]);
+      i = j + 1;
+    }
+    lines = outL;
+  }
+  return { text: lines.join("\n"), stats: stats };
+}
+
+if (typeof document !== "undefined") {
+  var $ = function (id) { return document.getElementById(id); };
+  function val(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+
+  function run() {
+    var o = {
+      keep: val("keep"),
+      pct: +$("pct").value,
+      rep: val("rep"),
+      labels: $("labels").checked,
+      hyphenSpace: $("hyph").checked,
+      yVowel: $("ykl").checked,
+      collapse: $("rep").checked,
+      keepCase: $("keepcase").checked
+    };
+    var other = o.keep === "vowels" ? "medeklinkers" : "klinkers";
+    $("pctv").textContent = o.pct + "%";
+    $("pctnote").textContent = o.pct === 0 ? "Enkel " + (o.keep === "vowels" ? "klinkers" : "medeklinkers") + " blijven staan."
+      : o.pct === 100 ? "Alle letters blijven staan (niets wordt gefilterd)."
+      : "Ongeveer " + o.pct + "% van de " + other + " blijft staan.";
+    var r = transform($("inp").value, o);
+    $("out").value = r.text;
+    $("stats").textContent = r.stats.letters ? r.stats.kept + " van " + r.stats.letters + " letters behouden" : "";
+  }
+
+  ["inp", "pct", "labels", "hyph", "ykl", "rep", "keepcase"].forEach(function (id) {
+    $(id).addEventListener("input", run);
+    $(id).addEventListener("change", run);
+  });
+  document.querySelectorAll('input[type=radio]').forEach(function (r) { r.addEventListener("change", run); });
+
+  $("copy").addEventListener("click", function () {
+    var t = $("out").value, b = $("copy");
+    function done() { var old = b.textContent; b.textContent = "Gekopieerd ✓"; setTimeout(function () { b.textContent = old; }, 1400); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, function () { $("out").select(); document.execCommand("copy"); done(); });
+    } else { $("out").select(); document.execCommand("copy"); done(); }
+  });
+  $("clear").addEventListener("click", function () { $("inp").value = ""; run(); $("inp").focus(); });
+  run();
+}
+if (typeof module !== "undefined") module.exports = { transform: transform };
+</script>
+</body>
+</html>
